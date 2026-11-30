@@ -49,10 +49,10 @@ var gulikaNightPortion = map[dto.Raashyadhipati]int{
 }
 
 // Calculate computes the 5 Aprakasha Grahas, Gulika, and Pranapada per BPHS (R. Santhanam).
-func Calculate(chart *dto.ChartResult, birthJD time.Time, lat, lon float64) ([]dto.UpagrahasNKarakamshasResBody, error) {
+func Calculate(chart *dto.ChartResult, birthJD time.Time, lat, lon float64) (dto.UpagrahasForReportResBody, error) {
 	sunLon, ok := chart.Longitudes[constants.Surya]
 	if !ok {
-		return nil, fmt.Errorf("missing Surya longitude in chart")
+		return dto.UpagrahasForReportResBody{}, fmt.Errorf("missing Surya longitude in chart")
 	}
 	birthTime := shadbala.JulianDayUT(birthJD)
 
@@ -66,25 +66,25 @@ func Calculate(chart *dto.ChartResult, birthJD time.Time, lat, lon float64) ([]d
 	// Vedic day sunrise-to-sunrise interval (handles pre-dawn births correctly)
 	startSunriseJD, nextSunriseJD, err := shadbala.GetBirthSunriseInterval(chart.SunriseJD, birthTime, lat, lon)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get sunrise interval: %w", err)
+		return dto.UpagrahasForReportResBody{}, fmt.Errorf("failed to get sunrise interval: %w", err)
 	}
 
 	// Sunset belonging to this Vedic day (always between startSunriseJD and nextSunriseJD)
 	sunsetJD, err := shadbala.CalculateSolarEvent(startSunriseJD, swephgo.SeCalcSet, lat, lon)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get sunset for Vedic day: %w", err)
+		return dto.UpagrahasForReportResBody{}, fmt.Errorf("failed to get sunset for Vedic day: %w", err)
 	}
 
 	// 6: Gulika
 	gulikaLon, err := calculateGulika(startSunriseJD, sunsetJD, nextSunriseJD, birthTime, lat, lon)
 	if err != nil {
-		return nil, fmt.Errorf("failed to calculate Gulika: %w", err)
+		return dto.UpagrahasForReportResBody{}, fmt.Errorf("failed to calculate Gulika: %w", err)
 	}
 
 	// 7: Pranapada
 	pranapadaLon, err := calculatePranapada(sunLon, startSunriseJD, birthTime)
 	if err != nil {
-		return nil, fmt.Errorf("failed to calculate Pranapada: %w", err)
+		return dto.UpagrahasForReportResBody{}, fmt.Errorf("failed to calculate Pranapada: %w", err)
 	}
 
 	req := dto.UpagrahasNKarakamshasReqBody{
@@ -98,7 +98,14 @@ func Calculate(chart *dto.ChartResult, birthJD time.Time, lat, lon float64) ([]d
 		Pranapada:  shadbala.RashiName(shadbala.SignOf(pranapadaLon)),
 	}
 
-	return CalculateEffects(req), nil
+	results := CalculateEffects(req)
+
+	finalResult := dto.UpagrahasForReportResBody{
+		UpagrahaEffects: results,
+		Placements: req,
+	}
+
+	return finalResult, nil
 }
 
 func CalculateEffects(req dto.UpagrahasNKarakamshasReqBody) []dto.UpagrahasNKarakamshasResBody {

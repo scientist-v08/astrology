@@ -16,6 +16,11 @@ type UpagrahasNKarakamshasResBody struct {
 	Effects  []string `json:"effects"`
 }
 
+type UpagrahasForReportResBody struct {
+	UpagrahaEffects []UpagrahasNKarakamshasResBody `json:"upagrahaEffects"`
+	Placements      UpagrahasNKarakamshasReqBody   `json:"placements"`
+}
+
 type KarakamshaReqBody struct {
 	Ascendant        string `json:"ascendant" binding:"required,raashi"`
 	Karakamsha       string `json:"karakamsha" binding:"required,raashi"`
