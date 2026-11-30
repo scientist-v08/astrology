@@ -13,8 +13,8 @@ const (
 // Parasara hora. Odd sign: first 15° Sun (Leo), next 15° Moon (Cancer).
 // Even sign: first 15° Moon, next 15° Sun.
 func parasaraHoraSign(lon float64) int {
-	sunHora := degreesInSign(lon) < 15
-	if !isOddSign(signOf(lon)) {
+	sunHora := DegreesInSign(lon) < 15
+	if !isOddSign(SignOf(lon)) {
 		sunHora = !sunHora
 	}
 	if sunHora {
@@ -25,21 +25,21 @@ func parasaraHoraSign(lon float64) int {
 
 // Drekkana: 1st decanate = same sign, 2nd = 5th from it, 3rd = 9th from it.
 func drekkanaSign(lon float64) int {
-	div := int(degreesInSign(lon) / 10)
+	div := int(DegreesInSign(lon) / 10)
 	if div > 2 {
 		div = 2
 	}
-	return (signOf(lon) + 4*div) % 12
+	return (SignOf(lon) + 4*div) % 12
 }
 
 // Saptamsa: 7 parts of 30/7°. Odd sign counts forward from itself,
 // even sign counts forward from its 7th.
 func saptamsaSignOld(lon float64) int {
-	part := int(degreesInSign(lon) / (30.0 / 7))
+	part := int(DegreesInSign(lon) / (30.0 / 7))
 	if part > 6 {
 		part = 6
 	}
-	start := signOf(lon)
+	start := SignOf(lon)
 	if !isOddSign(start) {
 		start = (start + 6) % 12
 	}
@@ -184,7 +184,7 @@ func compoundRelation(g, lord dto.Raashyadhipati, rasiSign map[dto.Raashyadhipat
 func dignityIn(g dto.Raashyadhipati, sign int, rasiLon float64, isRasi bool, rasiSign map[dto.Raashyadhipati]int) Dignity {
 	if isRasi {
 		if m, ok := moolatrikona[g]; ok && sign == m.sign {
-			d := degreesInSign(rasiLon)
+			d := DegreesInSign(rasiLon)
 			if d >= m.start && d < m.end {
 				return Moolatrikona
 			}
@@ -221,8 +221,8 @@ var umaShambhuHora = [12][2]int{
 }
 
 func calculateUmaShambhuHora(lon float64) int {
-    sign := signOf(lon)
-    degree := degreesInSign(lon)
+    sign := SignOf(lon)
+    degree := DegreesInSign(lon)
 
     half := 0
     if degree >= 15 {
@@ -234,8 +234,8 @@ func calculateUmaShambhuHora(lon float64) int {
 
 // drekkanaSign: 1st decanate = same sign, 2nd = 5th from it, 3rd = 9th from it.
 func umaShambhuDrekkana(lon float64) int {
-    sign := signOf(lon)
-    degree := degreesInSign(lon)
+    sign := SignOf(lon)
+    degree := DegreesInSign(lon)
 
     // Determine the Drekkana division (0, 1, 2).
     division := int(degree / 10)
@@ -256,12 +256,12 @@ func umaShambhuDrekkana(lon float64) int {
 // saptamsaSign: 7 parts of 4°17'8.57". Odd sign counts from itself,
 // even sign counts from its 7th.
 func saptamsaSign(lon float64) int {
-	part := int(degreesInSign(lon) / (30.0 / 7))
+	part := int(DegreesInSign(lon) / (30.0 / 7))
 	if part > 6 {
 		part = 6
 	}
 
-	start := signOf(lon)
+	start := SignOf(lon)
 
 	if isOddSign(start) {
 		// Odd sign: original sign, forward counting.
@@ -274,11 +274,11 @@ func saptamsaSign(lon float64) int {
 
 // dwadasamsaSign: 12 parts of 2°30', counted from the sign itself.
 func dwadasamsaSign(lon float64) int {
-	part := int(degreesInSign(lon) / 2.5)
+	part := int(DegreesInSign(lon) / 2.5)
 	if part > 11 {
 		part = 11
 	}
-	return (signOf(lon) + part) % 12
+	return (SignOf(lon) + part) % 12
 }
 
 // trimsamsaSign returns the sign owned by the trimsamsa lord.
@@ -287,8 +287,8 @@ func dwadasamsaSign(lon float64) int {
 // Sign owners used: Mars=Aries(0)/Scorpio(7), Venus=Libra(6)/Taurus(1),
 // Saturn=Aquarius(10)/Capricorn(9), Jupiter=Sagittarius(8)/Pisces(11), Mercury=Gemini(2)/Virgo(5).
 func trimsamsaSign(lon float64) int {
-	d := degreesInSign(lon)
-	if isOddSign(signOf(lon)) {
+	d := DegreesInSign(lon)
+	if isOddSign(SignOf(lon)) {
 		switch {
 		case d < 5:
 			return 0 // Mars

@@ -99,9 +99,9 @@ func newChartContext(in Input) (*chartContext, error) {
 		if err != nil {
 			return nil, fmt.Errorf("D1 placement of %s: %w", g, err)
 		}
-		if want := signOf(lon); rs != want {
+		if want := SignOf(lon); rs != want {
 			return nil, fmt.Errorf("D1 mismatch for %s: placement %q but longitude %.4f is in %q",
-				g, d1[g], lon, rashiName(want))
+				g, d1[g], lon, RashiName(want))
 		}
 		c.rasiSign[g] = rs
 
@@ -132,7 +132,7 @@ func newChartContext(in Input) (*chartContext, error) {
 	c.sunsetJD = in.SunsetJD
 	c.isDayBirth = in.IsDayBirth
 	c.mclong = in.MsLong
-	c.birthDateTime = julianDayUT(in.BirthDateTime)
+	c.birthDateTime = JulianDayUT(in.BirthDateTime)
 	c.reqLatitude = in.Latitude
 	c.reqLongitude = in.Longitude
 	c.meshaJD = in.MeshaJD
@@ -143,18 +143,18 @@ func newChartContext(in Input) (*chartContext, error) {
 
 // ---- helpers ----------------------------------------------------------------
 
-func rashiName(idx int) string { return constants.RaashiOrder[idx] }
+func RashiName(idx int) string { return constants.RaashiOrder[idx] }
 
 func rashiIndex(name string) (int, error) {
 	for i := range constants.RaashiOrder {
-		if rashiName(i) == name {
+		if RashiName(i) == name {
 			return i, nil
 		}
 	}
 	return 0, fmt.Errorf("unknown raashi %q", name)
 }
 
-func signOf(lon float64) int {
+func SignOf(lon float64) int {
 	s := int(utils.Normalize360(lon) / 30)
 	if s > 11 {
 		s = 11
@@ -162,7 +162,7 @@ func signOf(lon float64) int {
 	return s
 }
 
-func degreesInSign(lon float64) float64 {
+func DegreesInSign(lon float64) float64 {
 	return math.Mod(utils.Normalize360(lon), 30)
 }
 
@@ -186,7 +186,7 @@ func isNightPlanet(g dto.Raashyadhipati) bool {
 	return g == constants.Chandra || g == constants.Kuja || g == constants.Shani
 }
 
-func julianDayUT(t time.Time) float64 {
+func JulianDayUT(t time.Time) float64 {
 	utc := t.UTC()
 	return 2440587.5 +
 		float64(utc.Unix())/86400.0 +

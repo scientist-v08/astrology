@@ -1,4 +1,4 @@
-package services
+package upagrahas
 
 /*
 1. Dhuma own house makara exalted simha debilitated kumbha

@@ -130,7 +130,7 @@ func kendradiBala(planetSign, ascSign int) float64 {
 // Moon/Venus:       2nd Drekkana
 // Mercury/Saturn:   3rd Drekkana
 func drekkanaBala(g dto.Raashyadhipati, lon float64) float64 {
-    decanate := int(degreesInSign(lon) / 10)
+    decanate := int(DegreesInSign(lon) / 10)
 	if decanate > 2 {
 		decanate = 2
 	}
