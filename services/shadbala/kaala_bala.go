@@ -50,7 +50,7 @@ func weekdayFromJD(jd, lon float64) dto.Raashyadhipati {
 }
 
 // weekdayLord is the same as weekdayFromJD but used for Hora sequence start.
-func weekdayLord(jd, lon float64) dto.Raashyadhipati { return weekdayFromJD(jd, lon) }
+func WeekdayLord(jd, lon float64) dto.Raashyadhipati { return weekdayFromJD(jd, lon) }
 
 func calculateAbdaBala(meshaSankrantiJD, lon float64) map[dto.Raashyadhipati]float64 {
 	res := make(map[dto.Raashyadhipati]float64, 7)
@@ -86,7 +86,7 @@ func calculateVaraBala(sunriseJD, lon float64) map[dto.Raashyadhipati]float64 {
 	return res
 }
 
-func calculateSolarEvent(startJD float64, event int, lat, lon float64) (float64, error) {
+func CalculateSolarEvent(startJD float64, event int, lat, lon float64) (float64, error) {
 	geoPos := []float64{lon, lat, 0}
 	tret := make([]float64, 1)
 	serr := make([]byte, 256)
@@ -110,18 +110,37 @@ func calculateSolarEvent(startJD float64, event int, lat, lon float64) (float64,
 	return tret[0], nil
 }
 
-func getBirthSunriseInterval(ctx *chartContext, birthJD, lat, lon float64) (float64, float64, error) {
+func GetBirthSunriseInterval(sunriseJD, birthJD, lat, lon float64) (float64, float64, error) {
+	if sunriseJD <= 0 {
+		r1, err := CalculateSolarEvent(birthJD-1.0, swephgo.SeCalcRise, lat, lon)
+		if err != nil {
+			return 0, 0, err
+		}
+		r2, err := CalculateSolarEvent(r1+1e-6, swephgo.SeCalcRise, lat, lon)
+		if err != nil {
+			return 0, 0, err
+		}
+		if r2 <= birthJD {
+			r3, err := CalculateSolarEvent(r2+1e-6, swephgo.SeCalcRise, lat, lon)
+			if err != nil {
+				return 0, 0, err
+			}
+			return r2, r3, nil
+		}
+		return r1, r2, nil
+	}
+
 	var startJD float64
-	if birthJD < ctx.sunriseJD {
-		prev, err := calculateSolarEvent(ctx.sunriseJD-1.0, swephgo.SeCalcRise, lat, lon)
+	if birthJD < sunriseJD {
+		prev, err := CalculateSolarEvent(sunriseJD-1.0, swephgo.SeCalcRise, lat, lon)
 		if err != nil {
 			return 0, 0, err
 		}
 		startJD = prev
 	} else {
-		startJD = ctx.sunriseJD
+		startJD = sunriseJD
 	}
-	next, err := calculateSolarEvent(startJD+1e-6, swephgo.SeCalcRise, lat, lon)
+	next, err := CalculateSolarEvent(startJD+1e-6, swephgo.SeCalcRise, lat, lon)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -154,7 +173,7 @@ func calculateHoraBala(birthJD, sunriseJD, nextSunriseJD, lon float64) (map[dto.
 		constants.Surya, constants.Shukra, constants.Budha, constants.Chandra,
 	}
 
-	dayLord := weekdayLord(sunriseJD, lon)
+	dayLord := WeekdayLord(sunriseJD, lon)
 	startIndex := -1
 	for i, g := range horaSequence {
 		if g == dayLord {
@@ -183,21 +202,21 @@ func calculateNathonnataBala(ctx *chartContext, birthJD, lat, lon float64) (map[
 	birthLocal := birthUTC.In(loc)
 	localMidnight := time.Date(birthLocal.Year(), birthLocal.Month(), birthLocal.Day(),
 		0, 0, 0, 0, loc)
-	midnightJD := julianDayUT(localMidnight)
+	midnightJD := JulianDayUT(localMidnight)
 
-	sunriseJD, err := calculateSolarEvent(midnightJD, swephgo.SeCalcRise, lat, lon)
+	sunriseJD, err := CalculateSolarEvent(midnightJD, swephgo.SeCalcRise, lat, lon)
 	if err != nil {
 		return nil, fmt.Errorf("sunrise: %w", err)
 	}
-	sunsetJD, err := calculateSolarEvent(midnightJD, swephgo.SeCalcSet, lat, lon)
+	sunsetJD, err := CalculateSolarEvent(midnightJD, swephgo.SeCalcSet, lat, lon)
 	if err != nil {
 		return nil, fmt.Errorf("sunset: %w", err)
 	}
-	prevSunsetJD, err := calculateSolarEvent(midnightJD-1.0, swephgo.SeCalcSet, lat, lon)
+	prevSunsetJD, err := CalculateSolarEvent(midnightJD-1.0, swephgo.SeCalcSet, lat, lon)
 	if err != nil {
 		return nil, fmt.Errorf("previous sunset: %w", err)
 	}
-	nextSunriseJD, err := calculateSolarEvent(sunsetJD+1e-6, swephgo.SeCalcRise, lat, lon)
+	nextSunriseJD, err := CalculateSolarEvent(sunsetJD+1e-6, swephgo.SeCalcRise, lat, lon)
 	if err != nil {
 		return nil, fmt.Errorf("next sunrise: %w", err)
 	}
@@ -292,13 +311,13 @@ func calculateTribhagaBala(ctx *chartContext, birthJD, lat, lon float64) (map[dt
 	} else {
 		ctx.isDayBirth = false
 		if birthJD < sunriseJD {
-			prevSunset, err := calculateSolarEvent(sunriseJD-1.0, swephgo.SeCalcSet, lat, lon)
+			prevSunset, err := CalculateSolarEvent(sunriseJD-1.0, swephgo.SeCalcSet, lat, lon)
 			if err != nil {
 				return nil, err
 			}
 			periodStart, periodEnd = prevSunset, sunriseJD
 		} else {
-			nextSunrise, err := calculateSolarEvent(sunsetJD+1e-6, swephgo.SeCalcRise, lat, lon)
+			nextSunrise, err := CalculateSolarEvent(sunsetJD+1e-6, swephgo.SeCalcRise, lat, lon)
 			if err != nil {
 				return nil, err
 			}
@@ -433,7 +452,7 @@ func calculateKaalaBala(ctx *chartContext, planets dto.PlanetaryData) KaalaBalaR
 	masa := calculateMasaBala(ctx.solarMonthStartJD, ctx.reqLongitude)
 	
 	// Hora needs the sunrise interval that actually contains the birth
-	sunriseStart, nextSunrise, err := getBirthSunriseInterval(ctx, ctx.birthDateTime, ctx.reqLatitude, ctx.reqLongitude)
+	sunriseStart, nextSunrise, err := GetBirthSunriseInterval(ctx.sunriseJD, ctx.birthDateTime, ctx.reqLatitude, ctx.reqLongitude)
 	vara := calculateVaraBala(sunriseStart, ctx.reqLongitude)
 	var hora map[dto.Raashyadhipati]float64
 	if err == nil {

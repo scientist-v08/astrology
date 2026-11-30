@@ -6,8 +6,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 	"github.com/scientist-v08/bphs/dto"
-	"github.com/scientist-v08/bphs/services"
 	"github.com/scientist-v08/bphs/services/houses"
+	"github.com/scientist-v08/bphs/services/upagrahas"
 	"github.com/scientist-v08/bphs/utils"
 )
 
@@ -59,13 +59,13 @@ func UpagraHandler(c *gin.Context) {
 
 	// 3. Obtain the results from the service
 	configs := []upagrahaConfig{
-		{"Dhuma", "dhuma", services.DhumaEffectsService},
-		{"Vyatipata", "vyatipata", services.VyatipatiEffectsService},
-		{"Parivesha", "parivesha", services.ParidhiEffectsService},
-		{"Indrachapa", "indrachapa", services.IndraChapaEffectsService},
-		{"Upaketu", "upaketu", services.UpaketuEffectsService},
-		{"Gulika", "gulika", services.GulikaEffectsService},
-		{"Pranapada", "pranapada", services.PranapadaEffectsService},
+		{"Dhuma", "dhuma", upagrahas.DhumaEffectsService},
+		{"Vyatipata", "vyatipata", upagrahas.VyatipatiEffectsService},
+		{"Parivesha", "parivesha", upagrahas.ParidhiEffectsService},
+		{"Indrachapa", "indrachapa", upagrahas.IndraChapaEffectsService},
+		{"Upaketu", "upaketu", upagrahas.UpaketuEffectsService},
+		{"Gulika", "gulika", upagrahas.GulikaEffectsService},
+		{"Pranapada", "pranapada", upagrahas.PranapadaEffectsService},
 	}
 
 	var resultsOfUpagrahas []dto.UpagrahasNKarakamshasResBody

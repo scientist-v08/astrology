@@ -11,6 +11,7 @@ import (
 	"github.com/scientist-v08/bphs/services/geoapify"
 	"github.com/scientist-v08/bphs/services/shadbala"
 	swissEphemeris "github.com/scientist-v08/bphs/services/swiss-ephemeris"
+	"github.com/scientist-v08/bphs/services/upagrahas"
 	"github.com/scientist-v08/bphs/utils"
 )
 
@@ -103,16 +104,29 @@ func DobForAll(c *gin.Context) {
 	})
 	if err != nil {
 		fmt.Printf("Shadbala calculation failed: %v\n", err)
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": err.Error(),
+		})
 		return
 	}
 	bhavaLords := shadbala.ToBhavaLordAndShadBalaReq(houseEffectsReqBody, *balas)
 
 	bhavaLordsResults := sharedBhavaLordsEffects(bhavaLords)
 
+	upagrahaRes, err := upagrahas.Calculate(&chart, req.BirthDateTime, req.Latitude, req.Longitude)
+	if err != nil {
+		fmt.Printf("Couldn't calculate upagrahas: %v\n", err)
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
 	// 6. Send back the results
 	c.JSON(http.StatusOK, gin.H{
 		"result":            result,
 		"bhavaLordsResults": bhavaLordsResults,
+		"upagrahaRes": upagrahaRes,
 	})
 }
 
