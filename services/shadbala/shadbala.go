@@ -14,7 +14,7 @@ func Calculate(in dto.ShadbalaInput) (*dto.ShadbalaResult, error) {
 	}
 
 	kaala := calculateKaalaBala(ctx, in.Planets)
-	chesta := calculateChestaBala(ctx, kaala)
+	chesta := calculateChestaBala(ctx)
 
 	return &dto.ShadbalaResult{
 		Sthana: calculateSthanaBala(ctx),

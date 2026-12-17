@@ -37,7 +37,9 @@ func weekdayFromJD(jd, lon float64) dto.Raashyadhipati {
 }
 
 // weekdayLord is the same as weekdayFromJD but used for Hora sequence start.
-func WeekdayLord(jd, lon float64) dto.Raashyadhipati { return weekdayFromJD(jd, lon) }
+func WeekdayLord(jd, lon float64) dto.Raashyadhipati {
+	return weekdayFromJD(jd, lon)
+}
 
 func calculateAbdaBala(meshaSankrantiJD, lon float64) map[dto.Raashyadhipati]float64 {
 	res := make(map[dto.Raashyadhipati]float64, 7)

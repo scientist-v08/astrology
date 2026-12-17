@@ -6,29 +6,20 @@ import (
 )
 
 func ToBhavaLordAndShadBalaReq(houseReq dto.HouseEffectsReqBody, res dto.ShadbalaResult) dto.BhavaLordAndShadBalaReqBody {
-	order := []dto.Raashyadhipati{
-		constants.Surya,
-		constants.Chandra,
-		constants.Kuja,
-		constants.Budha,
-		constants.Guru,
-		constants.Shukra,
-		constants.Shani,
-	}
 
 	// Naisargika Bala in Virupas matching the exact graha order above:
 	// Surya (60), Chandra (51.43), Kuja (17.14), Budha (25.71), Guru (34.29), Shukra (42.86), Shani (8.57)
 	naisargikaBala := []float64{60.0, 51.43, 17.14, 25.71, 34.29, 42.86, 8.57}
 	minRequired := []float64{300, 360, 300, 420, 390, 330, 300}
 
-	sthanaBala := make([]float32, len(order))
-	kaalaBala := make([]float32, len(order))
-	digBala := make([]float32, len(order))
-	chestaBala := make([]float32, len(order))
-	drigBala := make([]float32, len(order))
-	shadBala := make([]float32, len(order))
+	sthanaBala := make([]float32, len(shadbalaGrahas))
+	kaalaBala := make([]float32, len(shadbalaGrahas))
+	digBala := make([]float32, len(shadbalaGrahas))
+	chestaBala := make([]float32, len(shadbalaGrahas))
+	drigBala := make([]float32, len(shadbalaGrahas))
+	shadBala := make([]float32, len(shadbalaGrahas))
 
-	for i, graha := range order {
+	for i, graha := range shadbalaGrahas {
 		sthana := res.Sthana[graha].Total
 		dig := res.Dig.Values[graha]
 		kaala := res.Kaala.Total[graha]

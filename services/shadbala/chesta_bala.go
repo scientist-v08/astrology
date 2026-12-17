@@ -12,7 +12,6 @@ import (
 
 func calculateChestaBala(
 	ctx *dto.ShadbalaChartContext,
-	kaala dto.KaalaBalaResult,
 ) dto.ChestaBalaResult {
 	res := make(map[dto.Raashyadhipati]float64, 7)
 

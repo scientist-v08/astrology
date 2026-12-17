@@ -33,10 +33,6 @@ func aspectStrength(delta float64) float64 {
 	}
 }
 
-func rasiOf(lon float64) int {
-	return int(utils.Normalize360(lon) / 30)
-}
-
 func isMaleficForDrik(p dto.Raashyadhipati, ctx *dto.ShadbalaChartContext) bool {
 	switch p {
 	case constants.Surya, constants.Kuja, constants.Shani:
@@ -45,9 +41,9 @@ func isMaleficForDrik(p dto.Raashyadhipati, ctx *dto.ShadbalaChartContext) bool 
 		elong := utils.Normalize360(ctx.Longitude[constants.Chandra] - ctx.Longitude[constants.Surya])
 		return elong < 90 || elong > 270
 	case constants.Budha:
-		r := rasiOf(ctx.Longitude[constants.Budha])
+		r := SignOf(ctx.Longitude[constants.Budha])
 		for _, q := range []dto.Raashyadhipati{constants.Surya, constants.Kuja, constants.Shani} {
-			if rasiOf(ctx.Longitude[q]) == r {
+			if SignOf(ctx.Longitude[q]) == r {
 				return true
 			}
 		}
