@@ -7,81 +7,18 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/scientist-v08/bphs/dto"
+	"github.com/scientist-v08/bphs/initializers"
 	"github.com/scientist-v08/bphs/models"
 	"github.com/scientist-v08/bphs/token"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
-// =============================================
-// Request DTOs
-// =============================================
-
-type RegisterRequest struct {
-	Username   string `json:"username" binding:"required,alphanum,min=4,max=20"`
-	Password   string `json:"password" binding:"required,min=8"`
-	FullName   string `json:"full_name" binding:"required,min=2,max=100"`
-}
-
-type LoginRequest struct {
-	Username string `json:"username" binding:"required,alphanum"`
-	Password string `json:"password" binding:"required"`
-}
-
-// =============================================
-// Response DTOs
-// =============================================
-
-type AuthResponse struct {
-	Username              string    `json:"username"`
-	FullName              string    `json:"full_name"`
-}
-
-type LoginResponse struct {
-	AccessToken           string    `json:"access_token"`
-	RefreshToken          string    `json:"refresh_token"`
-	AccessTokenExpiresAt  time.Time `json:"access_token_expires_at"`
-	RefreshTokenExpiresAt time.Time `json:"refresh_token_expires_at"`
-	Username              string    `json:"username"`
-	FullName              string    `json:"full_name"`
-}
-
-// ────────────────────────────────────────────────
-// Request / Response DTOs for refresh
-// ────────────────────────────────────────────────
-
-type RefreshTokenRequest struct {
-	RefreshToken string `json:"refresh_token" binding:"required"`
-}
-
-type RefreshTokenResponse struct {
-	AccessToken           string    `json:"access_token"`
-	RefreshToken          string    `json:"refresh_token"`
-	AccessTokenExpiresAt  time.Time `json:"access_token_expires_at"`
-	RefreshTokenExpiresAt time.Time `json:"refresh_token_expires_at"`
-	Username              string    `json:"username"`
-	FullName              string    `json:"full_name"`
-}
-
-// =============================================
-// Controller / Handler
-// =============================================
-
-type AuthController struct {
-	db           *gorm.DB
-	tokenMaker   token.Maker
-	accessDur    time.Duration
-	refreshDur   time.Duration
-}
-
-func NewAuthController(db *gorm.DB, maker token.Maker, accessDuration, refreshDuration time.Duration) *AuthController {
-	return &AuthController{
-		db:         db,
-		tokenMaker: maker,
-		accessDur:  accessDuration,
-		refreshDur: refreshDuration,
-	}
-}
+const (
+	accessDur  = 15 * time.Minute
+	refreshDur = 30 * time.Minute
+)
 
 // Register godoc
 // @Summary      Create a new user
@@ -95,8 +32,8 @@ func NewAuthController(db *gorm.DB, maker token.Maker, accessDuration, refreshDu
 // @Failure      409   {object}  map[string]string
 // @Failure      500   {object}  map[string]string
 // @Router       /register [post]
-func (ctrl *AuthController) Register(c *gin.Context) {
-	var req RegisterRequest
+func Register(c *gin.Context) {
+	var req dto.RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -104,7 +41,7 @@ func (ctrl *AuthController) Register(c *gin.Context) {
 
 	// Check if username already exists
 	var existingUser models.User
-	if err := ctrl.db.Where("username = ?", req.Username).First(&existingUser).Error; err == nil {
+	if err := initializers.DB.Where("username = ?", req.Username).First(&existingUser).Error; err == nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "username already taken"})
 		return
 	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -120,21 +57,21 @@ func (ctrl *AuthController) Register(c *gin.Context) {
 	}
 
 	user := models.User{
-		Username:       req.Username,
-		HashedPassword: string(hashedPassword),
-		FullName:       req.FullName,
-		CreatedAt:      time.Now(),
+		Username:          req.Username,
+		HashedPassword:    string(hashedPassword),
+		FullName:          req.FullName,
+		CreatedAt:         time.Now(),
 		PasswordChangedAt: time.Time{}, // zero time = never changed
 	}
 
-	if err := ctrl.db.Create(&user).Error; err != nil {
+	if err := initializers.DB.Create(&user).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create user"})
 		return
 	}
 
-	resp := AuthResponse{
-		Username:              user.Username,
-		FullName:              user.FullName,
+	resp := dto.AuthResponse{
+		Username: user.Username,
+		FullName: user.FullName,
 	}
 
 	c.JSON(http.StatusCreated, resp)
@@ -152,15 +89,15 @@ func (ctrl *AuthController) Register(c *gin.Context) {
 // @Failure      401   {object}  map[string]string
 // @Failure      500   {object}  map[string]string
 // @Router       /login [post]
-func (ctrl *AuthController) Login(c *gin.Context) {
-	var req LoginRequest
+func Login(c *gin.Context) {
+	var req dto.LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
 	var user models.User
-	if err := ctrl.db.Where("username = ?", req.Username).First(&user).Error; err != nil {
+	if err := initializers.DB.Where("username = ?", req.Username).First(&user).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid username or password"})
 			return
@@ -176,9 +113,9 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 	}
 
 	// Create tokens (same as register)
-	accessToken, accessPayload, err := ctrl.tokenMaker.CreateToken(
+	accessToken, accessPayload, err := token.CreateToken(
 		user.Username,
-		ctrl.accessDur,
+		accessDur,
 		token.TokenTypeAccessToken,
 	)
 	if err != nil {
@@ -186,9 +123,9 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 		return
 	}
 
-	refreshToken, refreshPayload, err := ctrl.tokenMaker.CreateToken(
+	refreshToken, refreshPayload, err := token.CreateToken(
 		user.Username,
-		ctrl.refreshDur,
+		refreshDur,
 		token.TokenTypeRefreshToken,
 	)
 	if err != nil {
@@ -197,9 +134,9 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 	}
 
 	session := models.Session{
-		ID:           refreshPayload.ID,          // the UUID from NewPayload
+		ID:           refreshPayload.ID, // the UUID from NewPayload
 		Username:     user.Username,
-		RefreshToken: refreshToken,               // the actual paseto string
+		RefreshToken: refreshToken, // the actual paseto string
 		UserAgent:    c.Request.UserAgent(),
 		ClientIP:     c.ClientIP(),
 		IsBlocked:    false,
@@ -207,12 +144,12 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 		CreatedAt:    time.Now(),
 	}
 
-	if err := ctrl.db.Create(&session).Error; err != nil {
+	if err := initializers.DB.Create(&session).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to store session"})
 		return
 	}
 
-	resp := LoginResponse{
+	resp := dto.LoginResponse{
 		AccessToken:           accessToken,
 		RefreshToken:          refreshToken,
 		AccessTokenExpiresAt:  accessPayload.ExpiredAt,
@@ -238,15 +175,15 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 // @Failure      403   {object}  map[string]string  "blocked/used/mismatched"
 // @Failure      500   {object}  map[string]string
 // @Router       /refresh [post]
-func (ctrl *AuthController) Refresh(c *gin.Context) {
-	var req RefreshTokenRequest
+func Refresh(c *gin.Context) {
+	var req dto.RefreshTokenRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
 	// 1. Verify the presented refresh token (PASETO signature + expiry + type)
-	payload, err := ctrl.tokenMaker.VerifyToken(req.RefreshToken, token.TokenTypeRefreshToken)
+	payload, err := token.VerifyToken(req.RefreshToken, token.TokenTypeRefreshToken)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid refresh token"})
 		return
@@ -254,7 +191,7 @@ func (ctrl *AuthController) Refresh(c *gin.Context) {
 
 	// 2. Fetch session from DB using the token ID (jti equivalent)
 	sessionID := payload.ID
-	session, err := ctrl.getSession(sessionID)
+	session, err := getSession(sessionID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "session not found"})
@@ -271,14 +208,14 @@ func (ctrl *AuthController) Refresh(c *gin.Context) {
 	}
 
 	if time.Now().After(session.ExpiresAt) {
-		ctrl.db.Model(&session).Update("is_blocked", true)
+		initializers.DB.Model(&session).Update("is_blocked", true)
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "refresh token expired"})
 		return
 	}
 
 	if session.RefreshToken != req.RefreshToken {
 		// Mismatch → possible reuse attempt (stolen token used elsewhere)
-		ctrl.db.Model(&session).Update("is_blocked", true)
+		initializers.DB.Model(&session).Update("is_blocked", true)
 		c.JSON(http.StatusForbidden, gin.H{"error": "refresh token mismatch - possible reuse detected"})
 		return
 	}
@@ -293,15 +230,15 @@ func (ctrl *AuthController) Refresh(c *gin.Context) {
 
 	// 4. Get user info (for response)
 	var user models.User
-	if err := ctrl.db.Where("username = ?", payload.Username).First(&user).Error; err != nil {
+	if err := initializers.DB.Where("username = ?", payload.Username).First(&user).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "user not found"})
 		return
 	}
 
 	// 5. ROTATION: create NEW access + refresh tokens
-	newAccessToken, newAccessPayload, err := ctrl.tokenMaker.CreateToken(
+	newAccessToken, newAccessPayload, err := token.CreateToken(
 		payload.Username,
-		ctrl.accessDur,
+		accessDur,
 		token.TokenTypeAccessToken,
 	)
 	if err != nil {
@@ -309,9 +246,9 @@ func (ctrl *AuthController) Refresh(c *gin.Context) {
 		return
 	}
 
-	newRefreshToken, newRefreshPayload, err := ctrl.tokenMaker.CreateToken(
+	newRefreshToken, newRefreshPayload, err := token.CreateToken(
 		payload.Username,
-		ctrl.refreshDur,
+		refreshDur,
 		token.TokenTypeRefreshToken,
 	)
 	if err != nil {
@@ -332,7 +269,7 @@ func (ctrl *AuthController) Refresh(c *gin.Context) {
 	}
 
 	// Transaction: delete old + create new (atomic)
-	tx := ctrl.db.Begin()
+	tx := initializers.DB.Begin()
 	if err := tx.Delete(&models.Session{}, "id = ?", session.ID).Error; err != nil {
 		tx.Rollback()
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to invalidate old session"})
@@ -346,7 +283,7 @@ func (ctrl *AuthController) Refresh(c *gin.Context) {
 	tx.Commit()
 
 	// 7. Response
-	resp := RefreshTokenResponse{
+	resp := dto.RefreshTokenResponse{
 		AccessToken:           newAccessToken,
 		RefreshToken:          newRefreshToken,
 		AccessTokenExpiresAt:  newAccessPayload.ExpiredAt,
@@ -359,8 +296,8 @@ func (ctrl *AuthController) Refresh(c *gin.Context) {
 }
 
 // Helper - you can also put this in a repository layer later
-func (ctrl *AuthController) getSession(id uuid.UUID) (models.Session, error) {
+func getSession(id uuid.UUID) (models.Session, error) {
 	var s models.Session
-	err := ctrl.db.Where("id = ?", id).First(&s).Error
+	err := initializers.DB.Where("id = ?", id).First(&s).Error
 	return s, err
 }

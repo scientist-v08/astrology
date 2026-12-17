@@ -13,7 +13,7 @@ func Calculate(in dto.ShadbalaInput) (*dto.ShadbalaResult, error) {
 		return nil, fmt.Errorf("invalid chart input: %w", err)
 	}
 
-	kaala := calculateKaalaBala(ctx, in.Planets)
+	kaala := calculateKaalaBala(ctx)
 	chesta := calculateChestaBala(ctx)
 
 	return &dto.ShadbalaResult{

@@ -382,7 +382,7 @@ func calculateAyanaBala(ctx *dto.ShadbalaChartContext) map[dto.Raashyadhipati]fl
 // Yuddha Bala – simplified classical form used by most software.
 // Winner = higher ecliptic latitude (or Venus always wins). Difference of
 // preliminary strengths is transferred.
-func calculateYuddhaBala(
+/*func calculateYuddhaBala(
 	data dto.PlanetaryData,
 	prelim map[dto.Raashyadhipati]float64,
 ) map[dto.Raashyadhipati]float64 {
@@ -430,9 +430,9 @@ func calculateYuddhaBala(
 		}
 	}
 	return res
-}
+}*/
 
-func calculateKaalaBala(ctx *dto.ShadbalaChartContext, planets dto.PlanetaryData) dto.KaalaBalaResult {
+func calculateKaalaBala(ctx *dto.ShadbalaChartContext) dto.KaalaBalaResult {
 	nath, _ := calculateNathonnataBala(ctx, ctx.BirthDateTime, ctx.ReqLatitude, ctx.ReqLongitude)
 	pak := calculatePakshaBala(ctx)
 	tri, _ := calculateTribhagaBala(ctx, ctx.BirthDateTime, ctx.ReqLatitude, ctx.ReqLongitude)

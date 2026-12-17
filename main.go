@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/scientist-v08/bphs/initializers"
 	"github.com/scientist-v08/bphs/routes"
+	"github.com/scientist-v08/bphs/token"
 	"github.com/scientist-v08/bphs/validator"
 )
 
@@ -36,6 +37,7 @@ func init() {
 	registerValidators()
 	setGinMode()
 	initializers.ConnectToDb()
+	token.Init()
 }
 
 func main() {
@@ -44,12 +46,12 @@ func main() {
 
 	// CORS configuration
 	r.Use(cors.New(cors.Config{
-		AllowOrigins:  []string{allowedOrigin},
-		AllowMethods:  []string{"GET", "POST", "OPTIONS"},
-		AllowHeaders:  []string{"Content-Type", "Authorization"},
-    	ExposeHeaders: []string{"Content-Disposition", "Content-Length"},
+		AllowOrigins:     []string{allowedOrigin},
+		AllowMethods:     []string{"GET", "POST", "OPTIONS"},
+		AllowHeaders:     []string{"Content-Type", "Authorization"},
+		ExposeHeaders:    []string{"Content-Disposition", "Content-Length"},
 		AllowCredentials: true,
-		MaxAge: 8 * time.Hour,
+		MaxAge:           8 * time.Hour,
 	}))
 
 	// Now initialize all the routes
@@ -60,7 +62,7 @@ func main() {
 	routes.RegisterUpagrahaRoutes(r)
 	routes.RegisterConditionalDasa(r)
 	routes.RegisterDobRoutes(r)
-	
+
 	// Now run the application
 	r.Run()
 }
