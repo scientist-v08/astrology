@@ -33,19 +33,21 @@ func aspectStrength(delta float64) float64 {
 	}
 }
 
-func rasiOf(lon float64) int { return int(utils.Normalize360(lon) / 30) }
+func rasiOf(lon float64) int {
+	return int(utils.Normalize360(lon) / 30)
+}
 
-func isMaleficForDrik(p dto.Raashyadhipati, ctx *chartContext) bool {
+func isMaleficForDrik(p dto.Raashyadhipati, ctx *dto.ShadbalaChartContext) bool {
 	switch p {
 	case constants.Surya, constants.Kuja, constants.Shani:
 		return true
 	case constants.Chandra:
-		elong := utils.Normalize360(ctx.longitude[constants.Chandra] - ctx.longitude[constants.Surya])
+		elong := utils.Normalize360(ctx.Longitude[constants.Chandra] - ctx.Longitude[constants.Surya])
 		return elong < 90 || elong > 270
 	case constants.Budha:
-		r := rasiOf(ctx.longitude[constants.Budha])
+		r := rasiOf(ctx.Longitude[constants.Budha])
 		for _, q := range []dto.Raashyadhipati{constants.Surya, constants.Kuja, constants.Shani} {
-			if rasiOf(ctx.longitude[q]) == r {
+			if rasiOf(ctx.Longitude[q]) == r {
 				return true
 			}
 		}
@@ -54,8 +56,8 @@ func isMaleficForDrik(p dto.Raashyadhipati, ctx *chartContext) bool {
 	return false // Guru, Shukra
 }
 
-func calculateDrikBala(ctx *chartContext) DrikBalaResult {
-	res := DrikBalaResult{Values: make(map[dto.Raashyadhipati]float64)}
+func calculateDrikBala(ctx *dto.ShadbalaChartContext) dto.DrikBalaResult {
+	res := dto.DrikBalaResult{Values: make(map[dto.Raashyadhipati]float64)}
 	planets := []dto.Raashyadhipati{
 		constants.Surya, constants.Chandra, constants.Kuja,
 		constants.Budha, constants.Guru, constants.Shukra, constants.Shani,
@@ -66,7 +68,7 @@ func calculateDrikBala(ctx *chartContext) DrikBalaResult {
 			if asp == rec {
 				continue
 			}
-			s := aspectStrength(ctx.longitude[rec] - ctx.longitude[asp])
+			s := aspectStrength(ctx.Longitude[rec] - ctx.Longitude[asp])
 			if isMaleficForDrik(asp, ctx) {
 				s = -s
 			}
@@ -75,8 +77,4 @@ func calculateDrikBala(ctx *chartContext) DrikBalaResult {
 		res.Values[rec] = net / 4 // Drik Bala = ¼ of net aspect energy
 	}
 	return res
-}
-
-type DrikBalaResult struct {
-	Values map[dto.Raashyadhipati]float64 `json:"values"` // can be negative
 }

@@ -45,33 +45,6 @@ func DobForAll(c *gin.Context) {
 		return
 	}
 
-	// Validate input.
-    if req.BirthDateTime.IsZero() {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error":   "validation failed",
-			"details": "birth date and time are required",
-		})
-		return
-    }
-
-    if req.Latitude < -90 ||
-        req.Latitude > 90 {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error":   "validation failed",
-				"details": "latitude must be between -90 and 90",
-			})
-			return
-    }
-
-    if req.Longitude < -180 ||
-        req.Longitude > 180 {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error":   "validation failed",
-				"details": "longitude must be between -180 and 180",
-			})
-			return
-    }
-
 	// 3. Obtain the chart from the DOB
 	chart, err := swissEphemeris.CalculateGrahaRashis(req)
 	if err != nil {
@@ -88,17 +61,17 @@ func DobForAll(c *gin.Context) {
 	result := calculateHouseEffects(&houseEffectsReqBody)
 
 	// 6. Obtain the balas
-	balas, err := shadbala.NewService().Calculate(shadbala.Input{
-		Planets: chart.GrahaData, 
-		Chart: *result.Horoscope,
-		AscendantLong:  chart.AscendantLong,
-		MsLong: chart.MsLong,
-		SunriseJD:      chart.SunriseJD,
-		SunsetJD:       chart.SunsetJD,
-		IsDayBirth:     chart.IsDayBirth,
-		BirthDateTime:  req.BirthDateTime,
-		Latitude:       req.Latitude,
-		Longitude:      req.Longitude,
+	balas, err := shadbala.Calculate(dto.ShadbalaInput{
+		Planets:           chart.GrahaData,
+		Chart:             *result.Horoscope,
+		AscendantLong:     chart.AscendantLong,
+		MsLong:            chart.MsLong,
+		SunriseJD:         chart.SunriseJD,
+		SunsetJD:          chart.SunsetJD,
+		IsDayBirth:        chart.IsDayBirth,
+		BirthDateTime:     req.BirthDateTime,
+		Latitude:          req.Latitude,
+		Longitude:         req.Longitude,
 		MeshaJD:           chart.MeshaJD,
 		SolarMonthStartJD: chart.SolarMonthStartJD,
 	})
@@ -126,32 +99,32 @@ func DobForAll(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"result":            result,
 		"bhavaLordsResults": bhavaLordsResults,
-		"upagrahaRes": upagrahaRes,
+		"upagrahaRes":       upagrahaRes,
 	})
 }
 
 func SearchPlaces(ctx *gin.Context) {
 
-    query := strings.TrimSpace(ctx.Query("text"))
+	query := strings.TrimSpace(ctx.Query("text"))
 
-    if len(query) < 3 {
-        ctx.JSON(http.StatusBadRequest, gin.H{
-            "error": "Search query must contain at least 3 characters",
-        })
-        return
-    }
+	if len(query) < 3 {
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"error": "Search query must contain at least 3 characters",
+		})
+		return
+	}
 
-    result, err := geoapify.SearchPlaces(
-        ctx.Request.Context(),
-        query,
-    )
+	result, err := geoapify.SearchPlaces(
+		ctx.Request.Context(),
+		query,
+	)
 
-    if err != nil {
-        ctx.JSON(http.StatusBadGateway, gin.H{
-            "error": "Unable to retrieve place suggestions",
-        })
-        return
-    }
+	if err != nil {
+		ctx.JSON(http.StatusBadGateway, gin.H{
+			"error": "Unable to retrieve place suggestions",
+		})
+		return
+	}
 
-    ctx.JSON(http.StatusOK, result)
+	ctx.JSON(http.StatusOK, result)
 }

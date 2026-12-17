@@ -15,29 +15,6 @@ var shadbalaGrahas = []dto.Raashyadhipati{
 	constants.Guru, constants.Shukra, constants.Shani,
 }
 
-// chartContext is the single, validated view of the chart that every bala
-// reads from. Sign indices follow constants.RaashiOrder (0 = Aries).
-type chartContext struct {
-	longitude         map[dto.Raashyadhipati]float64 // sidereal, 0..360
-	rasiSign          map[dto.Raashyadhipati]int     // D1 sign index
-	navamsaSign       map[dto.Raashyadhipati]int     // D9 sign index
-	ascSign           int
-	ascendantLong     float64
-	chandraWaxing     bool
-	speeds            map[dto.Raashyadhipati]float64
-	declinations      map[dto.Raashyadhipati]float64 // tropical
-	eclipticLatitudes map[dto.Raashyadhipati]float64
-	sunriseJD         float64
-	sunsetJD          float64
-	isDayBirth        bool
-	mclong            float64
-	birthDateTime     float64 // JD
-	reqLatitude       float64
-	reqLongitude      float64
-	meshaJD           float64
-	solarMonthStartJD float64
-}
-
 func d1Placements(b dto.HouseEffectsReqBody) map[dto.Raashyadhipati]string {
 	return map[dto.Raashyadhipati]string{
 		constants.Surya:   b.SuryaPlacement,
@@ -62,14 +39,14 @@ func d9Placements(b dto.HouseEffectsReqBody) map[dto.Raashyadhipati]string {
 	}
 }
 
-func newChartContext(in Input) (*chartContext, error) {
-	c := &chartContext{
-		longitude:         make(map[dto.Raashyadhipati]float64, len(shadbalaGrahas)),
-		rasiSign:          make(map[dto.Raashyadhipati]int, len(shadbalaGrahas)),
-		navamsaSign:       make(map[dto.Raashyadhipati]int, len(shadbalaGrahas)),
-		speeds:            make(map[dto.Raashyadhipati]float64, len(shadbalaGrahas)),
-		declinations:      make(map[dto.Raashyadhipati]float64, len(shadbalaGrahas)),
-		eclipticLatitudes: make(map[dto.Raashyadhipati]float64, len(shadbalaGrahas)),
+func newChartContext(in dto.ShadbalaInput) (*dto.ShadbalaChartContext, error) {
+	c := &dto.ShadbalaChartContext{
+		Longitude:         make(map[dto.Raashyadhipati]float64, len(shadbalaGrahas)),
+		RasiSign:          make(map[dto.Raashyadhipati]int, len(shadbalaGrahas)),
+		NavamsaSign:       make(map[dto.Raashyadhipati]int, len(shadbalaGrahas)),
+		Speeds:            make(map[dto.Raashyadhipati]float64, len(shadbalaGrahas)),
+		Declinations:      make(map[dto.Raashyadhipati]float64, len(shadbalaGrahas)),
+		EclipticLatitudes: make(map[dto.Raashyadhipati]float64, len(shadbalaGrahas)),
 	}
 
 	d1 := d1Placements(in.Chart)
@@ -81,17 +58,17 @@ func newChartContext(in Input) (*chartContext, error) {
 			return nil, fmt.Errorf("missing longitude for %s", g)
 		}
 		lon = utils.Normalize360(lon)
-		c.longitude[g] = lon
+		c.Longitude[g] = lon
 
 		if in.Planets.Speeds != nil {
-			c.speeds[g] = in.Planets.Speeds[g]
+			c.Speeds[g] = in.Planets.Speeds[g]
 		}
 		if in.Planets.Declinations != nil {
-			c.declinations[g] = in.Planets.Declinations[g]
+			c.Declinations[g] = in.Planets.Declinations[g]
 		}
 		// Fixed: previously checked Declinations by mistake
 		if in.Planets.EclipticLatitudes != nil {
-			c.eclipticLatitudes[g] = in.Planets.EclipticLatitudes[g]
+			c.EclipticLatitudes[g] = in.Planets.EclipticLatitudes[g]
 		}
 
 		// D1 validation
@@ -103,7 +80,7 @@ func newChartContext(in Input) (*chartContext, error) {
 			return nil, fmt.Errorf("D1 mismatch for %s: placement %q but longitude %.4f is in %q",
 				g, d1[g], lon, RashiName(want))
 		}
-		c.rasiSign[g] = rs
+		c.RasiSign[g] = rs
 
 		// D9 validation
 		ns, err := rashiIndex(d9[g])
@@ -118,32 +95,34 @@ func newChartContext(in Input) (*chartContext, error) {
 			return nil, fmt.Errorf("D9 mismatch for %s: placement %q but longitude gives %q",
 				g, d9[g], string(navFromLon))
 		}
-		c.navamsaSign[g] = ns
+		c.NavamsaSign[g] = ns
 	}
 
 	asc, err := rashiIndex(in.Chart.Ascendant)
 	if err != nil {
 		return nil, fmt.Errorf("ascendant: %w", err)
 	}
-	c.ascSign = asc
-	c.ascendantLong = in.AscendantLong
-	c.chandraWaxing = in.Chart.ChandraWaxing
-	c.sunriseJD = in.SunriseJD
-	c.sunsetJD = in.SunsetJD
-	c.isDayBirth = in.IsDayBirth
-	c.mclong = in.MsLong
-	c.birthDateTime = JulianDayUT(in.BirthDateTime)
-	c.reqLatitude = in.Latitude
-	c.reqLongitude = in.Longitude
-	c.meshaJD = in.MeshaJD
-	c.solarMonthStartJD = in.SolarMonthStartJD
+	c.AscSign = asc
+	c.AscendantLong = in.AscendantLong
+	c.ChandraWaxing = in.Chart.ChandraWaxing
+	c.SunriseJD = in.SunriseJD
+	c.SunsetJD = in.SunsetJD
+	c.IsDayBirth = in.IsDayBirth
+	c.Mclong = in.MsLong
+	c.BirthDateTime = JulianDayUT(in.BirthDateTime)
+	c.ReqLatitude = in.Latitude
+	c.ReqLongitude = in.Longitude
+	c.MeshaJD = in.MeshaJD
+	c.SolarMonthStartJD = in.SolarMonthStartJD
 
 	return c, nil
 }
 
 // ---- helpers ----------------------------------------------------------------
 
-func RashiName(idx int) string { return constants.RaashiOrder[idx] }
+func RashiName(idx int) string {
+	return constants.RaashiOrder[idx]
+}
 
 func rashiIndex(name string) (int, error) {
 	for i := range constants.RaashiOrder {
@@ -174,9 +153,13 @@ func angularDistance(a, b float64) float64 {
 	return d
 }
 
-func angularSeparation(a, b float64) float64 { return angularDistance(a, b) }
+func angularSeparation(a, b float64) float64 {
+	return angularDistance(a, b)
+}
 
-func isOddSign(sign int) bool { return sign%2 == 0 }
+func isOddSign(sign int) bool {
+	return sign%2 == 0
+}
 
 func isDayPlanet(g dto.Raashyadhipati) bool {
 	return g == constants.Surya || g == constants.Guru || g == constants.Shukra

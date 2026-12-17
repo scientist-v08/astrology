@@ -10,20 +10,10 @@ import (
 	"github.com/scientist-v08/bphs/utils"
 )
 
-type ChestaBalaResult struct {
-	Values map[dto.Raashyadhipati]float64 `json:"values"`
-}
-
-type ChestaElements struct {
-	MeanLongitude float64
-	TrueLongitude float64
-	Seeghrochcha  float64
-}
-
 func calculateChestaBala(
-	ctx *chartContext,
-	kaala KaalaBalaResult,
-) ChestaBalaResult {
+	ctx *dto.ShadbalaChartContext,
+	kaala dto.KaalaBalaResult,
+) dto.ChestaBalaResult {
 	res := make(map[dto.Raashyadhipati]float64, 7)
 
 	// Sun's Ayana Bala and Moon's Paksha Bala are already doubled (0–120)
@@ -43,14 +33,14 @@ func calculateChestaBala(
 		} {
 			res[g] = 0
 		}
-		return ChestaBalaResult{Values: res}
+		return dto.ChestaBalaResult{Values: res}
 	}
 
 	for g, e := range elements {
 		res[g] = chestaBala(e.Seeghrochcha, e.MeanLongitude, e.TrueLongitude)
 	}
 
-	return ChestaBalaResult{Values: res}
+	return dto.ChestaBalaResult{Values: res}
 }
 
 func chestaBala(seeghrochcha, meanLon, trueLon float64) float64 {
@@ -69,9 +59,9 @@ func chestaBala(seeghrochcha, meanLon, trueLon float64) float64 {
 }
 
 func computeChestaElements(
-	ctx *chartContext,
-) (map[dto.Raashyadhipati]ChestaElements, error) {
-	jd := ctx.birthDateTime
+	ctx *dto.ShadbalaChartContext,
+) (map[dto.Raashyadhipati]dto.ChestaElements, error) {
+	jd := ctx.BirthDateTime
 	ayanamsha := swephgo.GetAyanamsaUt(jd)
 
 	toSidereal := func(lon float64) float64 {
@@ -110,32 +100,32 @@ func computeChestaElements(
 	meanVen = toSidereal(meanVen)
 	meanSat = toSidereal(meanSat)
 
-	return map[dto.Raashyadhipati]ChestaElements{
+	return map[dto.Raashyadhipati]dto.ChestaElements{
 		// Outer planets: own mean longitude, Sun as Seeghrochcha
 		constants.Kuja: {
 			MeanLongitude: meanMars,
-			TrueLongitude: ctx.longitude[constants.Kuja],
+			TrueLongitude: ctx.Longitude[constants.Kuja],
 			Seeghrochcha:  meanSun,
 		},
 		constants.Guru: {
 			MeanLongitude: meanJup,
-			TrueLongitude: ctx.longitude[constants.Guru],
+			TrueLongitude: ctx.Longitude[constants.Guru],
 			Seeghrochcha:  meanSun,
 		},
 		constants.Shani: {
 			MeanLongitude: meanSat,
-			TrueLongitude: ctx.longitude[constants.Shani],
+			TrueLongitude: ctx.Longitude[constants.Shani],
 			Seeghrochcha:  meanSun,
 		},
 		// Inner planets: Sun as mean longitude, own mean heliocentric longitude as Seeghrochcha
 		constants.Budha: {
 			MeanLongitude: meanSun,
-			TrueLongitude: ctx.longitude[constants.Budha],
+			TrueLongitude: ctx.Longitude[constants.Budha],
 			Seeghrochcha:  meanMerc,
 		},
 		constants.Shukra: {
 			MeanLongitude: meanSun,
-			TrueLongitude: ctx.longitude[constants.Shukra],
+			TrueLongitude: ctx.Longitude[constants.Shukra],
 			Seeghrochcha:  meanVen,
 		},
 	}, nil

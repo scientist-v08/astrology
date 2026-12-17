@@ -5,14 +5,14 @@ import (
 	"github.com/scientist-v08/bphs/dto"
 )
 
-const (
+/*const (
 	signCancer = 3
 	signLeo    = 4
-)
+)*/
 
 // Parasara hora. Odd sign: first 15° Sun (Leo), next 15° Moon (Cancer).
 // Even sign: first 15° Moon, next 15° Sun.
-func parasaraHoraSign(lon float64) int {
+/*func parasaraHoraSign(lon float64) int {
 	sunHora := DegreesInSign(lon) < 15
 	if !isOddSign(SignOf(lon)) {
 		sunHora = !sunHora
@@ -21,20 +21,20 @@ func parasaraHoraSign(lon float64) int {
 		return signLeo
 	}
 	return signCancer
-}
+}*/
 
 // Drekkana: 1st decanate = same sign, 2nd = 5th from it, 3rd = 9th from it.
-func drekkanaSign(lon float64) int {
+/*func drekkanaSign(lon float64) int {
 	div := int(DegreesInSign(lon) / 10)
 	if div > 2 {
 		div = 2
 	}
 	return (SignOf(lon) + 4*div) % 12
-}
+}*/
 
 // Saptamsa: 7 parts of 30/7°. Odd sign counts forward from itself,
 // even sign counts forward from its 7th.
-func saptamsaSignOld(lon float64) int {
+/*func saptamsaSignOld(lon float64) int {
 	part := int(DegreesInSign(lon) / (30.0 / 7))
 	if part > 6 {
 		part = 6
@@ -44,7 +44,7 @@ func saptamsaSignOld(lon float64) int {
 		start = (start + 6) % 12
 	}
 	return (start + part) % 12
-}
+}*/
 
 // Sign indices below follow constants.RaashiOrder (0 = Aries ... 11 = Pisces).
 
@@ -58,25 +58,19 @@ var signLord = [12]dto.Raashyadhipati{
 	constants.Guru, constants.Shani, constants.Shani, constants.Guru,
 }
 
-// ---------------------------------------------------------------------------
-// Dignity
-// ---------------------------------------------------------------------------
-
-type Dignity string
-
 const (
-	Moolatrikona Dignity = "moolatrikona"
-	Swakshetra   Dignity = "swakshetra"
-	AdhiMitra    Dignity = "adhimitra"
-	Mitra        Dignity = "mitra"
-	Sama         Dignity = "sama"
-	Shatru       Dignity = "shatru"
-	AdhiShatru   Dignity = "adhishatru"
+	Moolatrikona dto.Dignity = "moolatrikona"
+	Swakshetra   dto.Dignity = "swakshetra"
+	AdhiMitra    dto.Dignity = "adhimitra"
+	Mitra        dto.Dignity = "mitra"
+	Sama         dto.Dignity = "sama"
+	Shatru       dto.Dignity = "shatru"
+	AdhiShatru   dto.Dignity = "adhishatru"
 )
 
 // Virupas per dignity (BPHS). The book quotes 45/30/20/15/10/4; the 7th
 // grade, adhishatru = 2, is from BPHS and is included here.
-var dignityVirupas = map[Dignity]float64{
+var dignityVirupas = map[dto.Dignity]float64{
 	Moolatrikona: 45,
 	Swakshetra:   30,
 	AdhiMitra:    22.5,
@@ -86,20 +80,14 @@ var dignityVirupas = map[Dignity]float64{
 	AdhiShatru:   1.875,
 }
 
-// Moolatrikona ranges (sign index, start deg, end deg) - applies in Rasi only.
-type moolaRange struct {
-	sign       int
-	start, end float64
-}
-
-var moolatrikona = map[dto.Raashyadhipati]moolaRange{
-	constants.Surya:   {4, 0, 20},  // Leo 0-20
-	constants.Chandra: {1, 3, 30},  // Taurus 3-30
-	constants.Kuja:    {0, 0, 12},  // Aries 0-12
-	constants.Budha:   {5, 15, 20}, // Virgo 15-20
-	constants.Guru:    {8, 0, 10},  // Sagittarius 0-10
-	constants.Shukra:  {6, 0, 15},  // Libra 0-15
-	constants.Shani:   {10, 0, 20}, // Aquarius 0-20
+var moolatrikona = map[dto.Raashyadhipati]dto.MoolaRange{
+	constants.Surya:   {Sign: 4, Start: 0, End: 20},  // Leo 0-20
+	constants.Chandra: {Sign: 1, Start: 3, End: 30},  // Taurus 3-30
+	constants.Kuja:    {Sign: 0, Start: 0, End: 12},  // Aries 0-12
+	constants.Budha:   {Sign: 5, Start: 15, End: 20}, // Virgo 15-20
+	constants.Guru:    {Sign: 8, Start: 0, End: 10},  // Sagittarius 0-10
+	constants.Shukra:  {Sign: 6, Start: 0, End: 15},  // Libra 0-15
+	constants.Shani:   {Sign: 10, Start: 0, End: 20}, // Aquarius 0-20
 }
 
 // ---------------------------------------------------------------------------
@@ -163,7 +151,7 @@ func temporaryRelation(fromSign, toSign int) int {
 //	friend+friend  -> adhimitra   neutral+friend -> mitra
 //	friend+enemy   -> sama        neutral+enemy  -> shatru
 //	enemy+friend   -> sama        enemy+enemy    -> adhishatru
-func compoundRelation(g, lord dto.Raashyadhipati, rasiSign map[dto.Raashyadhipati]int) Dignity {
+func compoundRelation(g, lord dto.Raashyadhipati, rasiSign map[dto.Raashyadhipati]int) dto.Dignity {
 	score := naturalRelation(g, lord) + temporaryRelation(rasiSign[g], rasiSign[lord])
 	switch score {
 	case 2:
@@ -181,11 +169,11 @@ func compoundRelation(g, lord dto.Raashyadhipati, rasiSign map[dto.Raashyadhipat
 
 // dignityIn returns the dignity of graha g placed in `sign` of some varga.
 // Moolatrikona is only considered in the Rasi chart (needs the exact degree).
-func dignityIn(g dto.Raashyadhipati, sign int, rasiLon float64, isRasi bool, rasiSign map[dto.Raashyadhipati]int) Dignity {
+func dignityIn(g dto.Raashyadhipati, sign int, rasiLon float64, isRasi bool, rasiSign map[dto.Raashyadhipati]int) dto.Dignity {
 	if isRasi {
-		if m, ok := moolatrikona[g]; ok && sign == m.sign {
+		if m, ok := moolatrikona[g]; ok && sign == m.Sign {
 			d := DegreesInSign(rasiLon)
-			if d >= m.start && d < m.end {
+			if d >= m.Start && d < m.End {
 				return Moolatrikona
 			}
 		}
@@ -206,51 +194,51 @@ func dignityIn(g dto.Raashyadhipati, sign int, rasiLon float64, isRasi bool, ras
 //
 //	even sign -> 1st half Moon (Cancer), 2nd half Sun (Leo).
 var umaShambhuHora = [12][2]int{
-    {0, 1},   // Aries
-    {3, 2},   // Taurus
-    {4, 5},   // Gemini
-    {7, 6},   // Cancer
-    {8, 9},   // Leo
-    {11, 10}, // Virgo
-    {0, 1},   // Libra
-    {3, 2},   // Scorpio
-    {4, 5},   // Sagittarius
-    {7, 6},   // Capricorn
-    {8, 9},   // Aquarius
-    {11, 10}, // Pisces
+	{0, 1},   // Aries
+	{3, 2},   // Taurus
+	{4, 5},   // Gemini
+	{7, 6},   // Cancer
+	{8, 9},   // Leo
+	{11, 10}, // Virgo
+	{0, 1},   // Libra
+	{3, 2},   // Scorpio
+	{4, 5},   // Sagittarius
+	{7, 6},   // Capricorn
+	{8, 9},   // Aquarius
+	{11, 10}, // Pisces
 }
 
 func calculateUmaShambhuHora(lon float64) int {
-    sign := SignOf(lon)
-    degree := DegreesInSign(lon)
+	sign := SignOf(lon)
+	degree := DegreesInSign(lon)
 
-    half := 0
-    if degree >= 15 {
-        half = 1
-    }
+	half := 0
+	if degree >= 15 {
+		half = 1
+	}
 
-    return umaShambhuHora[sign][half]
+	return umaShambhuHora[sign][half]
 }
 
 // drekkanaSign: 1st decanate = same sign, 2nd = 5th from it, 3rd = 9th from it.
 func umaShambhuDrekkana(lon float64) int {
-    sign := SignOf(lon)
-    degree := DegreesInSign(lon)
+	sign := SignOf(lon)
+	degree := DegreesInSign(lon)
 
-    // Determine the Drekkana division (0, 1, 2).
-    division := int(degree / 10)
+	// Determine the Drekkana division (0, 1, 2).
+	division := int(degree / 10)
 
-    // Reverse division order for even signs.
-    divisionOrder := division
+	// Reverse division order for even signs.
+	divisionOrder := division
 
-    if !isOddSign(sign) {
-        divisionOrder = 2 - division
-    }
+	if !isOddSign(sign) {
+		divisionOrder = 2 - division
+	}
 
-    // Determine the D3 sign.
-    divisionalSign := (sign*3 + divisionOrder) % 12
+	// Determine the D3 sign.
+	divisionalSign := (sign*3 + divisionOrder) % 12
 
-    return divisionalSign
+	return divisionalSign
 }
 
 // saptamsaSign: 7 parts of 4°17'8.57". Odd sign counts from itself,
@@ -324,28 +312,28 @@ func trimsamsaSign(lon float64) int {
 // Rasi, Hora, Drekkana, Saptamsa, Navamsa, Dwadasamsa, Trimsamsa.
 // Rasi and Navamsa signs come from the chart context (request body);
 // the rest are derived from the longitude.
-func saptavargajaBala(g dto.Raashyadhipati, ctx *chartContext) ([]SaptavargaEntry, float64) {
-	lon := ctx.longitude[g]
+func saptavargajaBala(g dto.Raashyadhipati, ctx *dto.ShadbalaChartContext) ([]dto.SaptavargaEntry, float64) {
+	lon := ctx.Longitude[g]
 
 	vargas := []struct {
 		name string
 		sign int
 	}{
-		{"rasi", ctx.rasiSign[g]},
+		{"rasi", ctx.RasiSign[g]},
 		{"hora", calculateUmaShambhuHora(lon)},
 		{"drekkana", umaShambhuDrekkana(lon)},
 		{"saptamsa", saptamsaSign(lon)},
-		{"navamsa", ctx.navamsaSign[g]},
+		{"navamsa", ctx.NavamsaSign[g]},
 		{"dwadasamsa", dwadasamsaSign(lon)},
 		{"trimsamsa", trimsamsaSign(lon)},
 	}
 
-	entries := make([]SaptavargaEntry, 0, len(vargas))
+	entries := make([]dto.SaptavargaEntry, 0, len(vargas))
 	total := 0.0
 	for _, v := range vargas {
-		dg := dignityIn(g, v.sign, lon, v.name == "rasi", ctx.rasiSign)
+		dg := dignityIn(g, v.sign, lon, v.name == "rasi", ctx.RasiSign)
 		pts := dignityVirupas[dg]
-		entries = append(entries, SaptavargaEntry{Varga: v.name, Sign: v.sign, Dignity: dg, Virupas: pts})
+		entries = append(entries, dto.SaptavargaEntry{Varga: v.name, Sign: v.sign, Dignity: dg, Virupas: pts})
 		total += pts
 	}
 	return entries, total

@@ -5,7 +5,7 @@ import (
 	"github.com/scientist-v08/bphs/dto"
 )
 
-func ToBhavaLordAndShadBalaReq(houseReq dto.HouseEffectsReqBody, res Result) dto.BhavaLordAndShadBalaReqBody {
+func ToBhavaLordAndShadBalaReq(houseReq dto.HouseEffectsReqBody, res dto.ShadbalaResult) dto.BhavaLordAndShadBalaReqBody {
 	order := []dto.Raashyadhipati{
 		constants.Surya,
 		constants.Chandra,

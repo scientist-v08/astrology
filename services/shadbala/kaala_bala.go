@@ -11,19 +11,6 @@ import (
 	"github.com/scientist-v08/bphs/dto"
 )
 
-type KaalaBalaResult struct {
-	Nathonnata map[dto.Raashyadhipati]float64 `json:"nathonnata"`
-	Paksha     map[dto.Raashyadhipati]float64 `json:"paksha"`
-	Tribhaga   map[dto.Raashyadhipati]float64 `json:"tribhaga"`
-	Ayana      map[dto.Raashyadhipati]float64 `json:"ayana"`
-	Abda       map[dto.Raashyadhipati]float64 `json:"abda"`
-	Masa       map[dto.Raashyadhipati]float64 `json:"masa"`
-	Vara       map[dto.Raashyadhipati]float64 `json:"vara"`
-	Hora       map[dto.Raashyadhipati]float64 `json:"hora"`
-	// Yuddha     map[models.Raashyadhipati]float64 `json:"yuddha"`
-	Total      map[dto.Raashyadhipati]float64 `json:"total"`
-}
-
 // weekdayFromJD returns the planetary lord of the civil day containing the JD
 // (Sunday = Surya … Saturday = Shani). Uses the standard astronomical convention.
 func weekdayFromJD(jd, lon float64) dto.Raashyadhipati {
@@ -192,7 +179,7 @@ func calculateHoraBala(birthJD, sunriseJD, nextSunriseJD, lon float64) (map[dto.
 
 // calculateNathonnataBala implements the continuous (not binary) form used by
 // most modern software following Jaya Sekhar / BV Raman.
-func calculateNathonnataBala(ctx *chartContext, birthJD, lat, lon float64) (map[dto.Raashyadhipati]float64, error) {
+func calculateNathonnataBala(ctx *dto.ShadbalaChartContext, birthJD, lat, lon float64) (map[dto.Raashyadhipati]float64, error) {
 	res := make(map[dto.Raashyadhipati]float64, 7)
 
 	// Local midnight of the civil day of birth
@@ -222,9 +209,9 @@ func calculateNathonnataBala(ctx *chartContext, birthJD, lat, lon float64) (map[
 	}
 
 	// Update context for downstream use
-	ctx.sunriseJD = sunriseJD
-	ctx.sunsetJD = sunsetJD
-	ctx.isDayBirth = birthJD >= sunriseJD && birthJD < sunsetJD
+	ctx.SunriseJD = sunriseJD
+	ctx.SunsetJD = sunsetJD
+	ctx.IsDayBirth = birthJD >= sunriseJD && birthJD < sunsetJD
 
 	// Distance from local midnight (mid-point of the night)
 	var nightStart, nightEnd float64
@@ -261,9 +248,9 @@ func calculateNathonnataBala(ctx *chartContext, birthJD, lat, lon float64) (map[
 	return res, nil
 }
 
-func calculatePakshaBala(ctx *chartContext) map[dto.Raashyadhipati]float64 {
+func calculatePakshaBala(ctx *dto.ShadbalaChartContext) map[dto.Raashyadhipati]float64 {
 	res := make(map[dto.Raashyadhipati]float64, 7)
-	elong := angularSeparation(ctx.longitude[constants.Chandra], ctx.longitude[constants.Surya]) // 0..180
+	elong := angularSeparation(ctx.Longitude[constants.Chandra], ctx.Longitude[constants.Surya]) // 0..180
 	base := elong / 3.0
 
 	for _, g := range shadbalaGrahas {
@@ -291,25 +278,25 @@ func calculatePakshaBala(ctx *chartContext) map[dto.Raashyadhipati]float64 {
 	return true
 }*/
 
-func calculateTribhagaBala(ctx *chartContext, birthJD, lat, lon float64) (map[dto.Raashyadhipati]float64, error) {
+func calculateTribhagaBala(ctx *dto.ShadbalaChartContext, birthJD, lat, lon float64) (map[dto.Raashyadhipati]float64, error) {
 	res := make(map[dto.Raashyadhipati]float64, 7)
 	for _, g := range shadbalaGrahas {
 		res[g] = 0
 	}
 	res[constants.Guru] = 60.0 // always
 
-	sunriseJD := ctx.sunriseJD
-	sunsetJD := ctx.sunsetJD
+	sunriseJD := ctx.SunriseJD
+	sunsetJD := ctx.SunsetJD
 	if sunsetJD <= sunriseJD {
 		return nil, fmt.Errorf("invalid sunrise/sunset")
 	}
 
 	var periodStart, periodEnd float64
 	if birthJD >= sunriseJD && birthJD < sunsetJD {
-		ctx.isDayBirth = true
+		ctx.IsDayBirth = true
 		periodStart, periodEnd = sunriseJD, sunsetJD
 	} else {
-		ctx.isDayBirth = false
+		ctx.IsDayBirth = false
 		if birthJD < sunriseJD {
 			prevSunset, err := CalculateSolarEvent(sunriseJD-1.0, swephgo.SeCalcSet, lat, lon)
 			if err != nil {
@@ -339,7 +326,7 @@ func calculateTribhagaBala(ctx *chartContext, birthJD, lat, lon float64) (map[dt
 		part = 2
 	}
 
-	if ctx.isDayBirth {
+	if ctx.IsDayBirth {
 		switch part {
 		case 0:
 			res[constants.Budha] = 60
@@ -361,12 +348,12 @@ func calculateTribhagaBala(ctx *chartContext, birthJD, lat, lon float64) (map[dt
 	return res, nil
 }
 
-func calculateAyanaBala(ctx *chartContext) map[dto.Raashyadhipati]float64 {
+func calculateAyanaBala(ctx *dto.ShadbalaChartContext) map[dto.Raashyadhipati]float64 {
 	res := make(map[dto.Raashyadhipati]float64, 7)
 	const maxDecl = 23.45 // 23°27'
 
 	for _, g := range shadbalaGrahas {
-		decl := ctx.declinations[g]
+		decl := ctx.Declinations[g]
 
 		// "favourable" is positive on the side where the planet gains strength
 		var favourable float64
@@ -443,20 +430,20 @@ func calculateYuddhaBala(
 	return res
 }
 
-func calculateKaalaBala(ctx *chartContext, planets dto.PlanetaryData) KaalaBalaResult {
-	nath, _ := calculateNathonnataBala(ctx, ctx.birthDateTime, ctx.reqLatitude, ctx.reqLongitude)
+func calculateKaalaBala(ctx *dto.ShadbalaChartContext, planets dto.PlanetaryData) dto.KaalaBalaResult {
+	nath, _ := calculateNathonnataBala(ctx, ctx.BirthDateTime, ctx.ReqLatitude, ctx.ReqLongitude)
 	pak := calculatePakshaBala(ctx)
-	tri, _ := calculateTribhagaBala(ctx, ctx.birthDateTime, ctx.reqLatitude, ctx.reqLongitude)
+	tri, _ := calculateTribhagaBala(ctx, ctx.BirthDateTime, ctx.ReqLatitude, ctx.ReqLongitude)
 	aya := calculateAyanaBala(ctx)
-	abda := calculateAbdaBala(ctx.meshaJD, ctx.reqLongitude)
-	masa := calculateMasaBala(ctx.solarMonthStartJD, ctx.reqLongitude)
-	
+	abda := calculateAbdaBala(ctx.MeshaJD, ctx.ReqLongitude)
+	masa := calculateMasaBala(ctx.SolarMonthStartJD, ctx.ReqLongitude)
+
 	// Hora needs the sunrise interval that actually contains the birth
-	sunriseStart, nextSunrise, err := GetBirthSunriseInterval(ctx.sunriseJD, ctx.birthDateTime, ctx.reqLatitude, ctx.reqLongitude)
-	vara := calculateVaraBala(sunriseStart, ctx.reqLongitude)
+	sunriseStart, nextSunrise, err := GetBirthSunriseInterval(ctx.SunriseJD, ctx.BirthDateTime, ctx.ReqLatitude, ctx.ReqLongitude)
+	vara := calculateVaraBala(sunriseStart, ctx.ReqLongitude)
 	var hora map[dto.Raashyadhipati]float64
 	if err == nil {
-		hora, _ = calculateHoraBala(ctx.birthDateTime, sunriseStart, nextSunrise, ctx.reqLongitude)
+		hora, _ = calculateHoraBala(ctx.BirthDateTime, sunriseStart, nextSunrise, ctx.ReqLongitude)
 	} else {
 		hora = make(map[dto.Raashyadhipati]float64)
 		for _, g := range shadbalaGrahas {
@@ -477,7 +464,7 @@ func calculateKaalaBala(ctx *chartContext, planets dto.PlanetaryData) KaalaBalaR
 			abda[g] + masa[g] + vara[g] + hora[g]
 	}
 
-	return KaalaBalaResult{
+	return dto.KaalaBalaResult{
 		Nathonnata: nath,
 		Paksha:     pak,
 		Tribhaga:   tri,
