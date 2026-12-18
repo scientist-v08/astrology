@@ -4,7 +4,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
 
@@ -48,8 +47,8 @@ func NewPayload(username string, duration time.Duration, tokenType TokenType) (*
 }
 
 // Valid checks if the token payload is valid or not
-func (payload *Payload) Valid(tokenType TokenType) error {
-	if payload.Type != tokenType {
+func Valid(tokenType TokenType, payload *Payload) error {
+	if payload == nil || payload.Type != tokenType {
 		return ErrInvalidToken
 	}
 	if time.Now().After(payload.ExpiredAt) {
@@ -58,32 +57,10 @@ func (payload *Payload) Valid(tokenType TokenType) error {
 	return nil
 }
 
-func (payload *Payload) GetExpirationTime() (*jwt.NumericDate, error) {
-	return &jwt.NumericDate{
-		Time: payload.ExpiredAt,
-	}, nil
-}
-
-func (payload *Payload) GetIssuedAt() (*jwt.NumericDate, error) {
-	return &jwt.NumericDate{
-		Time: payload.IssuedAt,
-	}, nil
-}
-
-func (payload *Payload) GetNotBefore() (*jwt.NumericDate, error) {
-	return &jwt.NumericDate{
-		Time: payload.IssuedAt,
-	}, nil
-}
-
-func (payload *Payload) GetIssuer() (string, error) {
+func GetIssuer() (string, error) {
 	return "", nil
 }
 
-func (payload *Payload) GetSubject() (string, error) {
+func GetSubject() (string, error) {
 	return "", nil
-}
-
-func (payload *Payload) GetAudience() (jwt.ClaimStrings, error) {
-	return jwt.ClaimStrings{}, nil
 }

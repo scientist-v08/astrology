@@ -31,50 +31,21 @@ var debilitationPoint = map[dto.Raashyadhipati]float64{
 	constants.Shani:   20,
 }
 
-// SaptavargaEntry explains how one varga contributed to Saptavarga Bala.
-type SaptavargaEntry struct {
-	Varga   string  `json:"varga"`
-	Sign    int     `json:"sign"` // index in constants.RaashiOrder
-	Dignity Dignity `json:"dignity"`
-	Virupas float64 `json:"virupas"`
-}
-
-// SthanaBala is the full breakdown for one graha.
-type SthanaBala struct {
-	Uchcha     float64 `json:"uchcha"`
-	Saptavarga float64 `json:"saptavarga"`
-	OjaYugma   float64 `json:"ojaYugma"`
-	Kendra     float64 `json:"kendra"`
-	Drekkana   float64 `json:"drekkana"`
-
-	Total      float64 `json:"total"`      // Virupas
-	TotalRupas float64 `json:"totalRupas"` // Total / 60
-
-	Required     float64 `json:"required"`     // minimum per Parashara
-	Ratio        float64 `json:"ratio"`        // Total / Required (before Drik Bala)
-	MeetsMinimum bool    `json:"meetsMinimum"` // Total >= Required (before Drik Bala)
-
-	SaptavargaDetail []SaptavargaEntry `json:"saptavargaDetail"`
-}
-
-// SthanaBalaResult is keyed by graha.
-type SthanaBalaResult map[dto.Raashyadhipati]SthanaBala
-
 // calculateSthanaBala computes Sthana Bala for the seven grahas.
 //
 // Note: Jaya Sekhar adds Drik Bala to Sthana Bala before ranking/ratio
 // ("effective Sthana Bala"). Ratio/MeetsMinimum here are therefore on the
 // raw value; once Drik Bala exists, apply it in the orchestrator.
-func calculateSthanaBala(ctx *chartContext) SthanaBalaResult {
-	result := make(SthanaBalaResult, len(shadbalaGrahas))
+func calculateSthanaBala(ctx *dto.ShadbalaChartContext) dto.SthanaBalaResult {
+	result := make(dto.SthanaBalaResult, len(shadbalaGrahas))
 
 	for _, g := range shadbalaGrahas {
-		lon := ctx.longitude[g]
+		lon := ctx.Longitude[g]
 
-		sb := SthanaBala{
+		sb := dto.SthanaBala{
 			Uchcha:   uchchaBala(g, lon),
-			OjaYugma: ojaYugmaBala(g, ctx.rasiSign[g], ctx.navamsaSign[g]),
-			Kendra:   kendradiBala(ctx.rasiSign[g], ctx.ascSign),
+			OjaYugma: ojaYugmaBala(g, ctx.RasiSign[g], ctx.NavamsaSign[g]),
+			Kendra:   kendradiBala(ctx.RasiSign[g], ctx.AscSign),
 			Drekkana: drekkanaBala(g, lon),
 		}
 		sb.SaptavargaDetail, sb.Saptavarga = saptavargajaBala(g, ctx)
@@ -130,7 +101,7 @@ func kendradiBala(planetSign, ascSign int) float64 {
 // Moon/Venus:       2nd Drekkana
 // Mercury/Saturn:   3rd Drekkana
 func drekkanaBala(g dto.Raashyadhipati, lon float64) float64 {
-    decanate := int(DegreesInSign(lon) / 10)
+	decanate := int(DegreesInSign(lon) / 10)
 	if decanate > 2 {
 		decanate = 2
 	}

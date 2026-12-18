@@ -16,10 +16,10 @@ func digBalaForPlanet(
 ) float64 {
 
 	// Cardinal points using actual Ascendant (1st/7th) and MC (10th/4th)
-	mid1 := utils.Normalize360(ascLon)        // 1st cusp (Ascendant / East)
-	mid7 := utils.Normalize360(ascLon + 180)  // 7th cusp (Descendant / West)
-	mid10 := utils.Normalize360(mcLon)        // 10th cusp (MC / South)
-	mid4 := utils.Normalize360(mcLon + 180)   // 4th cusp (IC / North)
+	mid1 := utils.Normalize360(ascLon)       // 1st cusp (Ascendant / East)
+	mid7 := utils.Normalize360(ascLon + 180) // 7th cusp (Descendant / West)
+	mid10 := utils.Normalize360(mcLon)       // 10th cusp (MC / South)
+	mid4 := utils.Normalize360(mcLon + 180)  // 4th cusp (IC / North)
 
 	var weakPoint float64
 
@@ -47,8 +47,8 @@ func digBalaForPlanet(
 }
 
 // calculateDigBala returns Dig Bala for all seven planets.
-func calculateDigBala(ctx *chartContext) DigBalaResult {
-	res := DigBalaResult{
+func calculateDigBala(ctx *dto.ShadbalaChartContext) dto.DigBalaResult {
+	res := dto.DigBalaResult{
 		Values: make(map[dto.Raashyadhipati]float64),
 	}
 
@@ -58,13 +58,9 @@ func calculateDigBala(ctx *chartContext) DigBalaResult {
 	}
 
 	for _, p := range planets {
-		lon := ctx.longitude[p]
-		res.Values[p] = digBalaForPlanet(lon, ctx.ascendantLong, ctx.mclong, p)
+		lon := ctx.Longitude[p]
+		res.Values[p] = digBalaForPlanet(lon, ctx.AscendantLong, ctx.Mclong, p)
 	}
 
 	return res
-}
-
-type DigBalaResult struct {
-	Values map[dto.Raashyadhipati]float64 `json:"values"` // Virupas
 }

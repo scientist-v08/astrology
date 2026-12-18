@@ -1,54 +1,51 @@
 package token
 
 import (
-	"fmt"
+	"log"
+	"os"
 	"time"
 
 	"github.com/aead/chacha20poly1305"
 	"github.com/o1egl/paseto"
 )
 
-// PasetoMaker is a PASETO token maker
-type PasetoMaker struct {
-	paseto       *paseto.V2
+var (
+	pasetoV2     *paseto.V2
 	symmetricKey []byte
-}
+)
 
-// NewPasetoMaker creates a new PasetoMaker
-func NewPasetoMaker(symmetricKey string) (Maker, error) {
-	if len(symmetricKey) != chacha20poly1305.KeySize {
-		return nil, fmt.Errorf("invalid key size: must be exactly %d characters", chacha20poly1305.KeySize)
+// Init initializes the PASETO engine using SYMMETRIC_KEY from the environment
+func Init() {
+	key := os.Getenv("SYMMETRIC_KEY")
+	if len(key) != chacha20poly1305.KeySize {
+		log.Fatalf("invalid key size: must be exactly %d characters", chacha20poly1305.KeySize)
 	}
 
-	maker := &PasetoMaker{
-		paseto:       paseto.NewV2(),
-		symmetricKey: []byte(symmetricKey),
-	}
-
-	return maker, nil
+	pasetoV2 = paseto.NewV2()
+	symmetricKey = []byte(key)
 }
 
 // CreateToken creates a new token for a specific username and duration
-func (maker *PasetoMaker) CreateToken(username string, duration time.Duration, tokenType TokenType) (string, *Payload, error) {
+func CreateToken(username string, duration time.Duration, tokenType TokenType) (string, *Payload, error) {
 	payload, err := NewPayload(username, duration, tokenType)
 	if err != nil {
 		return "", payload, err
 	}
 
-	token, err := maker.paseto.Encrypt(maker.symmetricKey, payload, nil)
+	token, err := pasetoV2.Encrypt(symmetricKey, payload, nil)
 	return token, payload, err
 }
 
 // VerifyToken checks if the token is valid or not
-func (maker *PasetoMaker) VerifyToken(token string, tokenType TokenType) (*Payload, error) {
+func VerifyToken(token string, tokenType TokenType) (*Payload, error) {
 	payload := &Payload{}
 
-	err := maker.paseto.Decrypt(token, maker.symmetricKey, payload, nil)
+	err := pasetoV2.Decrypt(token, symmetricKey, payload, nil)
 	if err != nil {
 		return nil, ErrInvalidToken
 	}
 
-	err = payload.Valid(tokenType)
+	err = Valid(tokenType, payload)
 	if err != nil {
 		return nil, err
 	}
