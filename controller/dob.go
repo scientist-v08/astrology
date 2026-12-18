@@ -1,18 +1,14 @@
 package controller
 
 import (
-	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 	"github.com/scientist-v08/bphs/dto"
+	"github.com/scientist-v08/bphs/services/dob"
 	"github.com/scientist-v08/bphs/services/geoapify"
-	"github.com/scientist-v08/bphs/services/shadbala"
-	swissEphemeris "github.com/scientist-v08/bphs/services/swiss-ephemeris"
-	"github.com/scientist-v08/bphs/services/upagrahas"
-	"github.com/scientist-v08/bphs/utils"
 )
 
 func DobForAll(c *gin.Context) {
@@ -45,8 +41,8 @@ func DobForAll(c *gin.Context) {
 		return
 	}
 
-	// 3. Obtain the chart from the DOB
-	chart, err := swissEphemeris.CalculateGrahaRashis(req)
+	// 3. Calculate the results
+	res, err := dob.Calculate(req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": err.Error(),
@@ -54,53 +50,8 @@ func DobForAll(c *gin.Context) {
 		return
 	}
 
-	// 4. Obtain the correct request body format
-	houseEffectsReqBody := utils.ToHouseEffectsReqBody(chart)
-
-	// 5. Obtain the results
-	result := calculateHouseEffects(&houseEffectsReqBody)
-
-	// 6. Obtain the balas
-	balas, err := shadbala.Calculate(dto.ShadbalaInput{
-		Planets:           chart.GrahaData,
-		Chart:             *result.Horoscope,
-		AscendantLong:     chart.AscendantLong,
-		MsLong:            chart.MsLong,
-		SunriseJD:         chart.SunriseJD,
-		SunsetJD:          chart.SunsetJD,
-		IsDayBirth:        chart.IsDayBirth,
-		BirthDateTime:     req.BirthDateTime,
-		Latitude:          req.Latitude,
-		Longitude:         req.Longitude,
-		MeshaJD:           chart.MeshaJD,
-		SolarMonthStartJD: chart.SolarMonthStartJD,
-	})
-	if err != nil {
-		fmt.Printf("Shadbala calculation failed: %v\n", err)
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error": err.Error(),
-		})
-		return
-	}
-	bhavaLords := shadbala.ToBhavaLordAndShadBalaReq(houseEffectsReqBody, *balas)
-
-	bhavaLordsResults := sharedBhavaLordsEffects(bhavaLords)
-
-	upagrahaRes, err := upagrahas.Calculate(&chart, req.BirthDateTime, req.Latitude, req.Longitude)
-	if err != nil {
-		fmt.Printf("Couldn't calculate upagrahas: %v\n", err)
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error": err.Error(),
-		})
-		return
-	}
-
-	// 6. Send back the results
-	c.JSON(http.StatusOK, gin.H{
-		"result":            result,
-		"bhavaLordsResults": bhavaLordsResults,
-		"upagrahaRes":       upagrahaRes,
-	})
+	// 4. Send back the results
+	c.JSON(http.StatusOK, res)
 }
 
 func SearchPlaces(ctx *gin.Context) {

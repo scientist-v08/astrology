@@ -35,3 +35,9 @@ type ChartResult struct {
 	MeshaJD           float64
 	SolarMonthStartJD float64
 }
+
+type DobResponse struct {
+	Result            HouseEffectsResponse      `json:"result"`
+	BhavaLordsResults map[string]any            `json:"bhavaLordsResults"`
+	UpagrahaRes       UpagrahasForReportResBody `json:"upagrahaRes"`
+}
